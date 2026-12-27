@@ -807,7 +807,7 @@ async function preview(list=p.list){
 }
 for(let id of ['wide','preview','play'])$(id).onclick=()=>preview()
 import {registerAacEncoder} from '@mediabunny/aac-encoder'
-globalThis[Symbol.for('@mediabunny/aac-encoder:workerUrl')]=new URL('aac.worker.js',location.href).href
+globalThis[Symbol.for('@mediabunny/aac-encoder:workerUrl')]=new URL('aac.worker.js',document.baseURI).href
 let aacReady=false
 async function formats(){
  let valid=[],canvas=document.createElement('canvas');size(canvas)
