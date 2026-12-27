@@ -12,6 +12,12 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 Abra [o editor local](http://127.0.0.1:8080) no Chrome atualizado. Use localhost ou HTTPS para os recursos de mídia do navegador. A disponibilidade de MP4 e WebM depende dos codecs instalados.
 
+## Projetos e personalização
+
+- **Meus projetos** abre na inicialização e pelo ícone de pasta. Busque pelo nome ou primeiro bloco, filtre rascunhos e recupere a versão anterior como cópia. As capas aparecem ao salvar novamente.
+- **Ana** permite ouvir antes de aplicar. Para nomes e siglas, use **Ajustar pronúncia** com um par por linha, como `YouTube = iutúbi`. O ajuste só afeta a voz, mantendo a escrita original na legenda. A naturalidade varia conforme o texto.
+- **Estilo das legendas** altera a saída ativa. Pulso e Karaokê estimam o tempo por palavra dentro do trecho. O tamanho usa como referência o lado menor de 720 px. As fontes Anton, Lora e Montserrat estão empacotadas localmente com suas licenças em `dist/fonts`.
+
 ## Criar
 
 - Adicione vídeos ou imagens e conecte os blocos na ordem desejada.

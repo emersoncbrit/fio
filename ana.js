@@ -1,7 +1,7 @@
 // The worker stays warm between consecutive blocks, then gives back model memory.
 let worker,retire
 function dispose(){worker?.terminate();worker=null;clearTimeout(retire)}
-export function generate(text,signal,report){
+export function generate(text,signal,report,pronunciation=""){
  return new Promise((resolve,reject)=>{
   clearTimeout(retire)
   worker??=new Worker('ana-worker.js',{type:'module'})
@@ -17,7 +17,7 @@ export function generate(text,signal,report){
    clear();retire=setTimeout(dispose,90000)
    resolve({file:new File([data.wav],'Ana.wav',{type:'audio/wav'}),captions:data.cues})
   }
-  worker.postMessage(text)
+  worker.postMessage({text,pronunciation})
  })
 }
 export function backdrop(){

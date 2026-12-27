@@ -1,5 +1,5 @@
 import {cleanPost} from './seo.mjs'
-import {validate} from './captions.mjs'
+import {safeStyle,validate} from './captions.mjs'
 import {hydrate} from './flows.mjs'
 import {serialize,uid} from './storage.js'
 export function archive(p){
@@ -21,6 +21,7 @@ export async function unpack(file,media,defaults){
  for(const key of Object.keys(cfg))if(typeof raw[key]===typeof cfg[key]&&typeof cfg[key]!=='string')cfg[key]=raw[key]
  for(const [k,set] of Object.entries({ratio:['16:9','9:16','1:1'],fit:['Preencher','Ajustar'],fx:['Nenhum','Zoom suave','Fade','Vinheta']}))if(set.includes(raw[k]))cfg[k]=raw[k]
  for(const [k,l,h] of [['look',0,3],['vol',-30,-12],['pause',250,1500],['threshold',-80,-20],['light',40,160],['contrast',40,160],['color',0,200]])check(Number.isInteger(cfg[k])&&cfg[k]>=l&&cfg[k]<=h)
+ if("capFont" in defaults)Object.assign(cfg,safeStyle(raw))
  return cfg
  }
  const cfg=options(v.cfg),data=new Map()
@@ -44,7 +45,7 @@ export async function unpack(file,media,defaults){
   check(a&&(!n.cover||cover?.img)&&Number.isFinite(n.x)&&Number.isFinite(n.y)&&typeof n.name==='string')
   if(a.img)check(Number.isFinite(n.duration)&&n.duration>=.2&&n.duration<=600)
   if(a.voice)check(typeof n.script==='string'&&n.script.length<=3000)
-  return {script:a.voice?n.script:undefined,captions:validate(n.captions??[],Math.max(a.dur||0,a.buf?.duration||0)),name:n.name,x:n.x,y:n.y,duration:a.img?n.duration:a.dur,cut:!!n.cut,mute:!!n.mute,a,cover,
+  return {pronunciation:a.voice&&typeof n.pronunciation==="string"?n.pronunciation.slice(0,1500):undefined,script:a.voice?n.script:undefined,captions:validate(n.captions??[],Math.max(a.dur||0,a.buf?.duration||0)),name:n.name,x:n.x,y:n.y,duration:a.img?n.duration:a.dur,cut:!!n.cut,mute:!!n.mute,a,cover,
     protect:typeof n.protect==='boolean'?n.protect:undefined,sensitivity:Number.isInteger(n.sensitivity)&&n.sensitivity>=-80&&n.sensitivity<=-20?n.sensitivity:null,
     kept:Array.isArray(n.kept)?n.kept.filter(t=>typeof t==='string'&&/^\d+-\d+$/.test(t)):[]}
  })

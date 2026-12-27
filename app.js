@@ -1,6 +1,8 @@
+import {lettering} from './lettering.js'
+import {dashboard} from './dashboard.mjs'
 import {generate,backdrop} from './ana.js'
 import {studio} from './studio.js'
-import {validate,splitCues,captionAt,paint} from './captions.mjs'
+import {validate,splitCues,paintCue,capDefaults,loadFont} from './captions.mjs'
 import {template,instantiate,graph,hydrate,snapshot,activate,fork} from './flows.mjs'
 import {Meter,db} from './meter.mjs'
 import {archive,unpack} from './portable.js'
@@ -20,7 +22,7 @@ import {uid,read,persist,legacy,draft,inventory} from './storage.js'
 import * as M from 'mediabunny'
 import {createIcons,ChevronDown,Undo2,Redo2,Play,ArrowUpFromLine,MousePointer2,Hand,Plus,Network,Minus,Scan,CircleHelp,SlidersHorizontal,Maximize2,X,Film,Image as Photo,Ellipsis,Volume2,VolumeX,AudioLines,Palette,Frame,Pause,Trash2,Replace,Scissors,Save,FolderOpen} from 'lucide'
 const $=s=>document.getElementById(s), board=$('board'),world=$('world'),modal=$('modal'),aside=document.querySelector('aside'),icons=()=>createIcons({icons:{ChevronDown,Undo2,Redo2,Play,ArrowUpFromLine,MousePointer2,Hand,Plus,Network,Minus,Scan,CircleHelp,SlidersHorizontal,Maximize2,X,Film,Image:Photo,Ellipsis,Volume2,VolumeX,AudioLines,Palette,Frame,Pause,Trash2,Replace,Scissors,Save,FolderOpen}}),ic=n=>'<i data-lucide="'+n+'"></i>',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),num=i=>String(i).padStart(2,'0'),time=t=>num(Math.floor(t/60))+':'+num(Math.floor(t%60)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const defaults={cut:true,protect:true,threshold:-40,pause:500,clean:true,level:true,vol:-18,look:0,light:100,contrast:100,color:100,fx:'Nenhum',ratio:'16:9',fit:'Preencher'}
+const defaults={...capDefaults,cut:true,protect:true,threshold:-40,pause:500,clean:true,level:true,vol:-18,look:0,light:100,contrast:100,color:100,fx:'Nenhum',ratio:'16:9',fit:'Preencher'}
 let p={id:uid(),name:'Maré alta',demo:true,list:[],cfg:{...defaults,...preset()}},sel=0,detail=false,z=1,x=0,y=0,pan=false,drag,undo=[],redo=[],timer,ctx,stop=()=>{},busy=false
 const current=()=>p.list[sel],cfg=()=>p.cfg,total=()=>p.list.reduce((t,n)=>t+n.len,0)
 function toast(msg){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=msg;timer=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -54,12 +56,16 @@ window.addEventListener('beforeunload',e=>{if(pending||busy||importing){e.preven
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pending)flush()})
 window.addEventListener('pagehide',()=>{if(pending)flush()})
 async function offer(){
- try{
- let drafts=await read('drafts')
- if(drafts.length&&!importing&&p.demo&&!modal.open&&!busy){
- $('project').click()
- }
- }catch{toast('Armazenamento local indisponível. Verifique antes de editar.')}
+ if(busy||importing)return
+ await flush()
+ if(!busy&&!importing)dashboard({show,$,openProject,start,models,load:loadPortable})
+}
+$('dashboard').onclick=offer
+async function start(){
+ if(busy||importing)return
+ await flush()
+ if(pending)return
+ newBranch();undo=[];redo=[];p=fresh();sel=0;ana=false;detail=false;dirty(false);modal.close();render();fit()
 }
 function checkpoint(){undo.push(copy());if(undo.length>20)undo.shift();redo=[];dirty()}
 function dirty(track=true){if(track)queueMicrotask(changed);$('saved').textContent=p.demo?'Demonstração':'Não salvo';$('undo').disabled=!undo.length;$('redo').disabled=!redo.length}
@@ -261,6 +267,11 @@ if(!n.a.img&&p.list.some(item=>item.a.img)){
 let pick=document.createElement('select');pick.className='full';pick.setAttribute('aria-label','Usar imagem do projeto');pick.add(new Option('Usar imagem do projeto…',''));p.list.forEach((item,j)=>{if(item.a.img)pick.add(new Option(num(j+1)+' • '+item.name,j))});pick.onchange=()=>{if(pick.value!==''){checkpoint();n.cover=p.list[+pick.value].a;render()}};$('swap').after(pick)}
 if($('back'))$('back').onclick=()=>{checkpoint();n.cover=null;render()}
 $('delete').onclick=()=>{checkpoint();p.list.splice(sel,1);sel=Math.max(0,sel-1);render()}}
+const anchor=$('editSubs')||$('branchBlock')||$('flows')
+anchor.insertAdjacentHTML('afterend','<button class="full outline" id="typeBtn">Estilo das legendas</button>')
+$('typeBtn').onclick=()=>lettering({$,show,node:current(),cfg:cfg(),size,save:style=>{
+ checkpoint();Object.assign(cfg(),style);render();modal.close()
+}})
 box.querySelectorAll('[data-k]').forEach(el=>{
 let key=el.dataset.k,started=false
 el.oninput=()=>{if(el.type!=='range')return;if(!started)checkpoint();started=true;s[key]=+el.value;changed();$('v'+key).textContent=el.value+el.dataset.u;render(false)}
@@ -327,29 +338,47 @@ function setAna(value){
 function addMode(){if(!busy&&!importing)ana?writeAna():$('files').click();else if(!ana)$('files').click()}
 $('ana').onclick=()=>{if(busy||importing)return toast('Aguarde a leitura das mídias.');setAna(!ana);if(ana)writeAna()}
 $('add').onclick=addMode
-async function voiced(text,signal,report){
- const result=await generate(text,signal,report)
+async function voiced(text,signal,report,pronunciation="",cached=null){
+ const result=cached||await generate(text,signal,report,pronunciation)
  report('Preparando o bloco…')
  const a=await media(result.file)
  if(signal.aborted)throw Error('Geração cancelada.')
- return {a,duration:a.dur,script:text,captions:result.captions,name:text.replace(/\s+/g,' ').slice(0,55)}
+ return {a,duration:a.dur,script:text,pronunciation,captions:result.captions,name:text.replace(/\s+/g,' ').slice(0,55)}
 }
 function writeAna(node=null){
  if(busy)return
  show(node?'Editar narração':'Ana · Texto para vídeo',
- '<p>Voz feminina · Português do Brasil</p><textarea id="script" aria-label="Texto da narração" maxlength="3000" rows="7" placeholder="Escreva ou cole o que a Ana vai narrar. Use pontuação para marcar as pausas."></textarea><div class="row"><small id="lengthAna"></small><small>Voz e legendas automáticas</small></div><p>'+(node?'Gerar de novo substitui a voz e as legendas deste bloco em todas as saídas compartilhadas. A imagem será mantida.':'Depois da narração, escolha uma imagem ou mantenha o fundo padrão.')+'</p><small>Helena · Piper local · cerca de 93 MB no primeiro uso. O texto fica neste aparelho.</small><p id="anaStatus" role="status"></p><button id="speak" class="green full">'+(node?'Atualizar narração':'Criar bloco')+'</button><button id="abortVoice" hidden class="outline full">Cancelar geração</button>','anaDialog')
+ '<p>Voz feminina · Português do Brasil</p><textarea id="script" aria-label="Texto da narração" maxlength="3000" rows="7" placeholder="Escreva ou cole o que a Ana vai narrar. Use pontuação para marcar as pausas."></textarea><div class="row"><small id="lengthAna"></small><small>Voz e legendas automáticas</small></div><p>'+(node?'Gerar de novo substitui a voz e as legendas deste bloco em todas as saídas compartilhadas. A imagem será mantida.':'Depois da narração, escolha uma imagem ou mantenha o fundo padrão.')+'</p><small>Helena · Piper local · cerca de 93 MB no primeiro uso. O texto fica neste aparelho.</small><details><summary>Ajustar pronúncia</summary><textarea id="dict" aria-label="Pronúncia" rows="3" maxlength="1500" placeholder="YouTube = iutúbi"></textarea><small>Um ajuste por linha. As legendas mantêm o texto original.</small></details><button class="outline full" id="listen">Ouvir antes de aplicar</button><audio controls hidden id="sample"></audio><p id="anaStatus"  role="status"></p><button id="speak" class="green full">'+(node?'Atualizar narração':'Criar bloco')+'</button><button id="abortVoice" hidden class="outline full">Cancelar geração</button>','anaDialog')
  const field=$('script'),status=$('anaStatus')
  field.value=node?.script||''
- field.oninput=()=>{$('lengthAna').textContent=field.value.length+' / 3000';$('speak').disabled=!field.value.trim()}
+ const dict=$('dict'),listen=$('listen'),sample=$('sample')
+ dict.value=node?.pronunciation||''
+ let cached,url
+ function reset(){
+  if(url){sample.pause();URL.revokeObjectURL(url);url=null}
+  cached=null;sample.hidden=true;status.textContent=''
+ }
+ stop=reset
+ field.oninput=dict.oninput=()=>{reset();listen.disabled=!field.value.trim();$('lengthAna').textContent=field.value.length+' / 3000';$('speak').disabled=!field.value.trim()}
  field.oninput();field.focus()
- $('speak').onclick=async()=>{
+ listen.onclick=$('speak').onclick=async event=>{
   if(busy)return
+  const previewOnly=event.currentTarget===listen
   const text=field.value.trim(),control=new AbortController()
-  busy=true;field.disabled=$('close').disabled=$('speak').disabled=true
+  busy=true;listen.disabled=dict.disabled=field.disabled=$('close').disabled=$('speak').disabled=true
   $('abortVoice').hidden=false;$('abortVoice').onclick=()=>control.abort()
   status.textContent='Preparando a voz…'
   try{
-   const data=await voiced(text,control.signal,msg=>status.textContent=msg)
+   const report=msg=>status.textContent=msg
+   cached??=await generate(text,control.signal,report,dict.value)
+   if(previewOnly){
+    url??=URL.createObjectURL(cached.file)
+    sample.src=url;sample.hidden=false;report('Prévia pronta.')
+    sample.play().catch(()=>{})
+    return
+   }
+   sample.pause()
+   const data=await voiced(text,control.signal,report,dict.value,cached)
    if(node){
     checkpoint()
     const original=node.script.replace(/\s+/g,' ').slice(0,55)
@@ -364,7 +393,7 @@ function writeAna(node=null){
    detail=true;modal.close();render();fit()
    toast('Narração pronta · '+data.duration.toFixed(2)+(node?.cover?' s. Imagem mantida.':' s. Escolha uma imagem em Bloco.'))
   }catch(e){status.textContent=e.message}
-  finally{busy=false;field.disabled=$('close').disabled=$('speak').disabled=false;$('abortVoice').hidden=true;releaseOld()}
+  finally{busy=false;listen.disabled=dict.disabled=field.disabled=$('close').disabled=$('speak').disabled=false;$('abortVoice').hidden=true;releaseOld()}
  }
 }
 
@@ -624,7 +653,9 @@ function backupControls(){
  catch{alert('Não foi possível criar a cópia.')}
  }
  $('loadBackup').onclick=()=>$('portable').click()
- $('portable').onchange=async e=>{
+ $('portable').onchange=loadPortable
+}
+async function loadPortable(e){
  let file=e.target.files[0];if(!file||busy)return
  busy=true
  try{await flush();if(pending)throw Error()
@@ -634,37 +665,20 @@ function backupControls(){
  finally{busy=false;releaseOld()}
  }
  storagePanel()
-}
 $('project').onclick=async()=>{
  if(busy)return toast('Aguarde a leitura das mídias.')
- show('Projeto','<input id="title" type="text" class="full" maxlength="48" aria-label="Nome do projeto" value="'+esc(p.name)+'"><button id="save" class="full green">Salvar neste navegador</button><button id="duplicate" class="full outline">Salvar uma cópia</button><button id="modelsBtn" class="full outline">Fluxos reutilizáveis</button><button id="new" class="full outline">Novo projeto</button><details><summary>Backup e armazenamento</summary><button class="full outline" id="backup">Baixar cópia com mídias (.fio)</button><button class="full outline" id="loadBackup">Abrir cópia .fio</button><input id="portable" type="file" accept=".fio" hidden><p id="disk"></p></details><div id="savedList"></div>')
+ show('Projeto','<input id="title" type="text" class="full" maxlength="48" aria-label="Nome do projeto" value="'+esc(p.name)+'"><button id="save" class="full green">Salvar neste navegador</button><button id="duplicate" class="full outline">Salvar uma cópia</button><button id="modelsBtn" class="full outline">Fluxos reutilizáveis</button><button id="new" class="full outline">Novo projeto</button><details><summary>Backup e armazenamento</summary><button class="full outline" id="backup">Baixar cópia com mídias (.fio)</button><button class="full outline" id="loadBackup">Abrir cópia .fio</button><input id="portable" type="file" accept=".fio" hidden><p id="disk"></p></details><button class="full outline" id="allProjects">Meus projetos</button>')
  $('title').onchange=()=>{checkpoint();p.name=$('title').value.trim()||'Sem título';$('name').textContent=p.name}
- $('modelsBtn').onclick=models; $('new').onclick=async()=>{if(busy)return;await flush();if(pending)return;newBranch();undo=[];redo=[];p=fresh();sel=0;dirty(false);modal.close();render()}
+ $('modelsBtn').onclick=models;$('new').onclick=start;$('allProjects').onclick=offer
  $('save').onclick=()=>saveProject(false);$('duplicate').onclick=()=>saveProject(true)
- backupControls();let list=$('savedList')
- function addRow(store,key,title,hint){
- let b=document.createElement('button');b.className='full record';b.dataset.store=store;b.innerHTML='<b>'+esc(title)+'</b><small>'+esc(hint)+'</small>';b.onclick=()=>openProject(store,key);list.append(b)
- }
- try{
- await flush()
- let [all,old,previous,drafts]=await Promise.all([read('library'),legacy(),read('previous'),read('drafts')])
- if(drafts.length)list.innerHTML='<p>Recuperar rascunho automático</p>'
- for(let item of drafts.sort((a,b)=>b.updated-a.updated))addRow('drafts',item.key,item.name,item.key.slice(0,6)+' · '+(item.list[0]?.name||'Vazio')+' · '+item.list.length+' bloco(s) · '+new Date(item.updated).toLocaleString('pt-BR'))
- if(all.length||old.length)list.insertAdjacentHTML('beforeend','<p>Salvos neste navegador</p>')
- for(let item of all.sort((a,b)=>b.updated-a.updated)){
- let id=item.id.slice(0,6)
- addRow('library',item.id,item.name,(drafts.some(v=>v.id===item.id)?'Abrir mantendo rascunhos · ':'')+id+' · '+item.list.length+' bloco(s) · '+new Date(item.updated).toLocaleString('pt-BR'))
- if(previous.some(v=>v.id===item.id))addRow('previous',item.id,'Abrir versão anterior como cópia',id)
- }
- for(let key of old)addRow('projects',key,key,'Versão antiga · abrir como cópia')
- }catch(e){list.textContent='Não foi possível acessar os projetos. '+e.message}
+ backupControls()
 }
 function segment(n,t){for(let [a,b] of n.spans){if(t<b-a)return a+t;t-=b-a}return n.spans.at(-1)[1]-.001}
 function size(canvas,res=720){let r=cfg().ratio;canvas.width=r==='16:9'?res*16/9:res;canvas.height=r==='9:16'?res*16/9:res}
 function draw(canvas,source,t,n){let g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,c=cfg(),iw=source.videoWidth||source.naturalWidth||source.width,ih=source.videoHeight||source.naturalHeight||source.height,scale=(c.fit==='Ajustar'?Math.min:Math.max)(w/iw,h/ih)*(c.fx==='Zoom suave'?1+.12*t/n.len:1)
 g.fillStyle='black';g.fillRect(0,0,w,h);g.save();g.filter=filter();if(c.fx==='Fade')g.globalAlpha=clamp(Math.min(t,n.len-t)*3,0,1);g.drawImage(source,(w-iw*scale)/2,(h-ih*scale)/2,iw*scale,ih*scale);g.restore()
 if(c.fx==='Vinheta'){let d=g.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2);d.addColorStop(.35,'transparent');d.addColorStop(1,'#000b');g.fillStyle=d;g.fillRect(0,0,w,h)}
-if(n.captions?.length)paint(g,captionAt(n.captions,segment(n,t)),w,h)
+if(n.captions?.length)paintCue(g,n.captions,segment(n,t),w,h,c)
 }
 function blocked(list){
  const bad=list.filter(n=>n.a.failed&&!n.mute)
@@ -701,6 +715,8 @@ async function preview(list=p.list){
  const duration=list.reduce((s,n)=>s+n.len,0),sources=new Set()
  let run=true,raf,stream,seq,generation=0,last=0
  show(list.length===1?list[0].name:'Prévia do projeto','<canvas id="screen"></canvas><div class="row"><button id="toggle" aria-label="Pausar">'+ic('pause')+'</button><input type="range" id="seek" aria-label="Posição" min="0" max="'+duration+'" step=".001" value="0"><small id="clock"></small></div>','player')
+ await loadFont(cfg())
+ if(!modal.open||!$('screen'))return
  const canvas=$('screen'),seek=$('seek'),btn=$('toggle'),clock=$('clock')
  size(canvas);canvas.style.width='min(78vw,'+(canvas.width/canvas.height*66)+'vh)'
  function halt(){
@@ -796,6 +812,7 @@ let output,dest,cancel=false,meter=new Meter(48000)
 modal.innerHTML='<h2>Exportando '+ext.toUpperCase()+'</h2><progress max="1" value="0"></progress><p id="status">Preparando…</p><button id="cancel" class="outline full">Cancelar</button>'
 let progress=modal.querySelector('progress'),status=$('status');stop=()=>{cancel=true};$('cancel').onclick=()=>modal.close()
 try{
+await loadFont(cfg())
 let canvas=document.createElement('canvas');size(canvas)
 dest=await destination(total());output=new M.Output({format:ext==='mp4'?new M.Mp4OutputFormat({fastStart:total()>30?false:'in-memory'}):new M.WebMOutputFormat(),target:dest.target})
 let vs=new M.CanvasSource(canvas,{codec:vc,bitrate:4000000}),as=new M.AudioBufferSource({codec:ac,bitrate:128000})
@@ -852,4 +869,4 @@ async function init(){
 let files=await Promise.all(['0.webm','1.jpg','2.webm'].map(async (path,i)=>{let blob=await (await fetch(path)).blob();return new File([blob],['Costa aérea.webm','Pôr do sol.jpg','Na onda.webm'][i],{type:i===1?'image/jpeg':'video/webm'})}))
 if(!p.list.length&&p.demo)await add(files,true);if(!p.list.length)render()
 }
-init().then(offer).catch(()=>{render();toast('Adicione seus arquivos para começar.')})
+init().catch(()=>render()).then(()=>{if(p.demo&&!modal.open)offer()})

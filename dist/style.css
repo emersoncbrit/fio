@@ -76,3 +76,33 @@ dialog.studio{width:min(1010px,96vw);max-height:94dvh;overflow:auto;padding:22px
 .scriptTip p{overflow:auto;max-height:7em;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin-bottom:0}
 #abortVoice[hidden],#swap[hidden]{display:none}
 @media(max-width:1040px) and (min-width:961px),(max-width:740px){#ana{position:absolute;left:0;top:55px;height:42px}#routes{position:absolute;left:110px;top:55px;max-width:155px;height:42px}}
+
+dialog.dashboard{width:min(900px,94vw)}
+.dashTools,#cards{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.dashTools>*{height:42px;padding:0 10px;min-width:0}
+#findProject{flex:1 1 230px;background:#111317;color:white;border:1px solid #484d54;border-radius:9px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));color:#bac1ca}
+#cards button{display:grid;height:auto;min-width:0;grid-template-columns:minmax(0,1fr);text-align:left;justify-content:stretch;gap:7px;background:#272a30;padding:10px;max-width:390px}
+#cards button:hover{outline:1px solid #99f4ce}
+#cards span{display:grid;place-items:center;aspect-ratio:16/8;background:#153934 center/cover;color:#99f4ce;font-size:36px;border-radius:7px}
+#cards b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cards small{font-size:11px;white-space:normal}
+#cards small:first-of-type{color:#99f4ce}
+#sample{width:100%;margin-top:12px}
+@font-face{font-family:Anton;src:url(fonts/anton.woff2);font-weight:400}
+@font-face{font-family:Lora;src:url(fonts/lora.woff2);font-weight:700}
+@font-face{font-family:Montserrat;src:url(fonts/montserrat.woff2);font-weight:700}
+dialog.lettering{width:min(540px,94vw)}
+#typeControls{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}
+#typeControls label{min-width:0}
+#typeControls select,#typeControls input[type=range]{display:block;width:100%;margin-top:6px}
+#capPreview{display:block;max-height:32vh;max-width:100%;margin:auto}
+#cards span{width:100%}
+@media(max-width:480px){
+ header strong{font-size:0;gap:0}
+ header #project{flex:1;padding:0;justify-content:start}
+ header #name{min-width:0}
+ #dashboard{padding:0 5px}
+ .dashTools select{flex:1}
+ .dashboard{padding:15px}
+}

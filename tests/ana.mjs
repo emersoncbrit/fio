@@ -1,3 +1,4 @@
+import {capDefaults} from '../captions.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFile} from 'node:fs/promises'
@@ -24,12 +25,17 @@ const samples=new Int16Array(wav,44)
 assert.equal(samples.reduce((x,y)=>Math.max(x,Math.abs(y)),0),29000)
 const a={file:new File([wav],'Ana.wav',{type:'audio/wav'}),dur,voice:true}
 const cover={file:new File(['abc'],'cover.jpg',{type:'image/jpeg'}),img:true}
-const cfg={cut:true,protect:true,threshold:-40,pause:500,clean:true,level:true,vol:-18,look:0,light:100,contrast:100,color:100,fx:'Nenhum',ratio:'16:9',fit:'Preencher'}
-const p={list:[{a,cover,script,captions:cues,x:1,y:2,name:script,duration:dur}],name:'Teste',cfg}
+const cfg={...capDefaults,capStyle:"Pulso",capFont:"Anton",cut:true,protect:true,threshold:-40,pause:500,clean:true,level:true,vol:-18,look:0,light:100,contrast:100,color:100,fx:'Nenhum',ratio:'16:9',fit:'Preencher'}
+const p={list:[{a,cover,script,pronunciation:"Ana = Âna",captions:cues,x:1,y:2,name:script,duration:dur}],name:'Teste',cfg}
 fork(p,0,'Saída')
+p.routes[0].cfg.capStyle='Editorial'
 const copy=await unpack(archive(p),async file=>file.type==='audio/wav'?{...a,file}:{...cover,file},cfg)
 assert.equal(copy.list[0],copy.routes[0].list[0])
 assert.equal(copy.list[0].script,script)
+assert.equal(copy.list[0].pronunciation,'Ana = Âna')
+assert.equal(copy.cfg.capStyle,'Pulso')
+assert.equal(copy.cfg.capFont,'Anton')
+assert.equal(copy.routes[0].cfg.capStyle,'Editorial')
 assert.deepEqual(copy.list[0].captions,cues)
 assert.deepEqual(new Uint8Array(await copy.list[0].a.file.arrayBuffer()),new Uint8Array(wav))
 const model=template(p,'Modelo',cfg)
