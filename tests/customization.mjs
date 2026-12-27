@@ -20,10 +20,10 @@ const ctx={save(){},restore(){},measureText:t=>({width:t.length*28}),fillRect(){
 for(const capStyle of styles)for(const [w,h] of [[720,1280],[1280,720],[720,720]]){
  words=[]
  paintCue(ctx,cues,2,w,h,{capStyle,capSize:76,capY:90,capBox:false})
- assert.equal(words.length,4)
+ assert.equal(words.length,capStyle==='Palavra a palavra'?1:capStyle==='Digitação'?3:4)
  assert(words.every(([,x,y])=>x>0&&x<w&&y>0&&y<h))
  if(capStyle==='Pulso')assert.equal(words.filter(v=>v[3]==='#99f4ce').length,1)
  paintCue(ctx,cues,3,w,h,{capStyle})
- assert.equal(words.length,4)
+ assert.equal(words.length,capStyle==='Palavra a palavra'?1:capStyle==='Digitação'?3:4)
 }
-console.log('OK • projetos, pronúncia e cinco estilos em três formatos')
+console.log('OK • projetos, pronúncia e oito estilos em três formatos')

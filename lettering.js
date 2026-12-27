@@ -6,12 +6,12 @@ export function lettering({$,show,node,cfg,save,size}){
  select('capStyle','Efeito',styles)+select('capFont','Fonte',fonts)+
  '<label>Tamanho <output id="px"></output><input id="capSize" type="range" min="24" max="76"></label><label>Posição <output id="pos"></output><input id="capY" type="range" min="12" max="90"></label>'+
  '<label>Texto <input type="color" id="capInk"></label><label>Destaque <input type="color" id="capAccent"></label><label><input type="checkbox" id="capBox"> Fundo</label><label><input type="checkbox" id="capUpper"> Maiúsculas</label></div>'+
- '<p>Vale para esta saída. Pulso e Karaokê estimam o ritmo das palavras pela duração de cada trecho.</p><button id="setType" class="green full">Aplicar estilo</button>','lettering')
+ '<p>Vale para esta saída. O ritmo das palavras é estimado pela duração de cada trecho.</p><button id="setType" class="green full">Aplicar estilo</button>','lettering')
  const canvas=$('capPreview'),g=canvas.getContext('2d'),src=(node?.cover||node?.a)?.el
  size(canvas)
  function update(){
   $('px').value=c.capSize+' px';$('pos').value=c.capY+'%'
-  $('capAccent').disabled=!['Pulso','Karaokê'].includes(c.capStyle)
+  $('capAccent').disabled=!['Pulso','Karaokê','Marcador'].includes(c.capStyle)
  }
  for(const k of Object.keys(c)){
   const el=$(k),prop=el.type==='checkbox'?'checked':'value'

@@ -20,8 +20,8 @@ export const legacy=()=>transact(['projects'],'readonly',o=>o('projects').getAll
 export function serialize(project){
  let assets=new Map()
  function ref(a){if(!a)return null;a.key??=uid();assets.set(a.key,a.file);return a.key}
- const g=graph(project),list=g.nodes.map(({name,duration,x,y,cut,mute,sensitivity,kept,captions,script,pronunciation,protect,a,cover})=>({name,duration,x,y,cut,mute,sensitivity,kept,captions,script,pronunciation,protect,a:ref(a),cover:ref(cover)}))
- return {assets,v:{...metadata(g),id:project.id,name:project.name,cfg:{...project.cfg},list,updated:Date.now(),revision:project.revision||0}}
+ const g=graph(project),list=g.nodes.map(({name,duration,x,y,cut,mute,sensitivity,kept,captions,sfx,sfxAt,sfxGain,script,pronunciation,protect,a,cover})=>({name,duration,x,y,cut,mute,sensitivity,kept,captions,sfx,sfxAt,sfxGain,script,pronunciation,protect,a:ref(a),cover:ref(cover)}))
+ return {assets,v:{...metadata(g),music:project.music?{...project.music,asset:ref(project.music.asset)}:null,id:project.id,name:project.name,cfg:{...project.cfg},list,updated:Date.now(),revision:project.revision||0}}
 }
 function consume(store,source){
  if(!source)return
@@ -72,7 +72,7 @@ export function inventory(active=[],remove=false){
   for(const name of stores){
    const req=o(name).getAll()
    req.onsuccess=()=>{
-    for(const project of req.result)for(const n of project.list){used.add(n.a);used.add(n.cover)}
+    for(const project of req.result){used.add(project.music?.asset);for(const n of project.list){used.add(n.a);used.add(n.cover)}}
     if(--left)return
     const scan=o('assets').openCursor()
     scan.onsuccess=()=>{

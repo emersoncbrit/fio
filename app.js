@@ -1,3 +1,5 @@
+import {musicAsset,soundPanel} from './sound-panel.js'
+import {looks,filters,colorFilter,picture,visualDefaults,visualEditor} from './visuals.mjs'
 import {lettering} from './lettering.js'
 import {dashboard} from './dashboard.mjs'
 import {generate,backdrop} from './ana.js'
@@ -22,7 +24,7 @@ import {uid,read,persist,legacy,draft,inventory} from './storage.js'
 import * as M from 'mediabunny'
 import {createIcons,ChevronDown,Undo2,Redo2,Play,ArrowUpFromLine,MousePointer2,Hand,Plus,Network,Minus,Scan,CircleHelp,SlidersHorizontal,Maximize2,X,Film,Image as Photo,Ellipsis,Volume2,VolumeX,AudioLines,Palette,Frame,Pause,Trash2,Replace,Scissors,Save,FolderOpen} from 'lucide'
 const $=s=>document.getElementById(s), board=$('board'),world=$('world'),modal=$('modal'),aside=document.querySelector('aside'),icons=()=>createIcons({icons:{ChevronDown,Undo2,Redo2,Play,ArrowUpFromLine,MousePointer2,Hand,Plus,Network,Minus,Scan,CircleHelp,SlidersHorizontal,Maximize2,X,Film,Image:Photo,Ellipsis,Volume2,VolumeX,AudioLines,Palette,Frame,Pause,Trash2,Replace,Scissors,Save,FolderOpen}}),ic=n=>'<i data-lucide="'+n+'"></i>',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),num=i=>String(i).padStart(2,'0'),time=t=>num(Math.floor(t/60))+':'+num(Math.floor(t%60)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const defaults={...capDefaults,cut:true,protect:true,threshold:-40,pause:500,clean:true,level:true,vol:-18,look:0,light:100,contrast:100,color:100,fx:'Nenhum',ratio:'16:9',fit:'Preencher'}
+const defaults={...visualDefaults,...capDefaults,cut:true,protect:true,threshold:-40,pause:500,clean:true,level:true,vol:-18,look:0,light:100,contrast:100,color:100,fx:'Nenhum',ratio:'16:9',fit:'Preencher'}
 let p={id:uid(),name:'Maré alta',demo:true,list:[],cfg:{...defaults,...preset()}},sel=0,detail=false,z=1,x=0,y=0,pan=false,drag,undo=[],redo=[],timer,ctx,stop=()=>{},busy=false
 const current=()=>p.list[sel],cfg=()=>p.cfg,total=()=>p.list.reduce((t,n)=>t+n.len,0)
 function toast(msg){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=msg;timer=setTimeout(()=>$('toast').hidden=true,4200)}
@@ -94,8 +96,8 @@ const item={file,img,el,dur,buf,failed,thumb,peaks,maxima,url};loaded.add(item);
 }catch{URL.revokeObjectURL(url);throw Error('Formato incompatível ou arquivo inválido • '+file.name)}}
 import {analyzeBlock} from './cuts.mjs'
 function analyze(n){analyzeBlock(n,cfg())}
-const filters=['none','sepia(.28) saturate(1.22) contrast(1.07)','saturate(.84) hue-rotate(13deg) contrast(1.13)','grayscale(1) contrast(1.15)']
-function filter(){let c=cfg();return (filters[c.look]=='none'?'':filters[c.look])+' brightness('+c.light+'%) contrast('+c.contrast+'%) saturate('+c.color+'%)'}
+function filter(){return colorFilter(cfg())}
+
 let linking=null
 const compact=()=>board.clientWidth<550,half=()=>compact()?61:116
 function clearConnection(){
@@ -229,9 +231,12 @@ $('global').className=detail?'':'active';$('block').className=detail?'active':''
 const row=(label,html)=>'<label class="row"><span>'+label+'</span>'+html+'</label>',toggle=(key,label,sub='')=>row(label+(sub?'<small>'+sub+'</small>':''),'<input class="toggle" type="checkbox" data-k="'+key+'" '+((s[key]??cfg()[key])?'checked':'')+'>'),range=(key,label,a,b,u)=>row(label,'<small id="v'+key+'">'+(s[key]??cfg().threshold)+u+'</small>')+'<input aria-label="'+label+'" data-u="'+u+'" data-k="'+key+'" type="range" min="'+a+'" max="'+b+'" value="'+(s[key]??cfg().threshold)+'">',group=(ico,label,html)=>'<div class="group"><h3>'+ic(ico)+label+'</h3>'+html+'</div>',options=(key,label,values)=>row(label,'<select data-k="'+key+'">'+values.map(v=>'<option '+(s[key]===v?'selected':'')+'>'+v+'</option>').join('')+'</select>')
 if(!detail){
 box.innerHTML='<small id="available" style="display:block;margin-top:14px">Verificando formatos…</small>'+group('audio-lines','Áudio',toggle('cut','Cortar silêncios')+toggle('protect','Proteger voz baixa','Com proteção, o limiar fica limitado a −62 dB.')+toggle('clean','Melhorar áudio')+toggle('level','Nivelar volume')+'<details><summary>Ajustes de áudio</summary>'+range('threshold','Limiar',-80,-22,' dB')+range('pause','Pausa mínima',250,1500,' ms')+range('vol','Alvo integrado',-30,-12,' LUFS')+'<p>O ganho é limitado para evitar distorção. Pico estimado com amostragem 4×.</p>'+'</details>')+
-group('palette','Cor e efeitos','<div class="filters">'+['Original','Quente','Frio','P&B'].map((v,i)=>'<button class="'+(i===s.look?'active':'')+'" data-look="'+i+'"><img src="1.jpg" style="filter:'+filters[i]+'">'+v+'</button>').join('')+'</div>'+range('light','Brilho',40,160,'%')+range('contrast','Contraste',40,160,'%')+range('color','Saturação',0,200,'%')+options('fx','Efeito',['Nenhum','Zoom suave','Fade','Vinheta']))+
+group('palette','Cor e efeitos','<div class="filters">'+Object.keys(looks).map((v,i)=>'<button class="'+(i===s.look?'active':'')+'" data-look="'+i+'"><img src="1.jpg" style="filter:'+filters[i]+'">'+v+'</button>').join('')+'</div>'+range('light','Brilho',40,160,'%')+range('contrast','Contraste',40,160,'%')+range('color','Saturação',0,200,'%')+'<button class="full outline" id="effects">Gradientes e efeitos</button>')+
 group('frame','Formato',options('ratio','Proporção',['16:9','9:16','1:1'])+options('fit','Encaixe',['Preencher','Ajustar']))+'<button class="full outline" id="preset">'+ic('save')+'Salvar como padrão</button><button class="full" id="reset">Restaurar ajustes</button>'
 box.insertAdjacentHTML('afterbegin','<button class="full outline" id="flows">Fluxos reutilizáveis</button>');$('flows').onclick=models
+$('effects').onclick=()=>visualEditor({$,show,cfg:s,source:(n?.cover||n?.a)?.el,size,save:v=>{
+ checkpoint();Object.assign(s,v);modal.close();render()
+}})
 showFormats();$('preset').onclick=()=>{localStorage.setItem('fioPreset',JSON.stringify(cfg()));toast('Padrão salvo para novos projetos neste navegador.')}
 $('reset').onclick=()=>{checkpoint();p.cfg={...defaults};render()}
 box.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{checkpoint();s.look=+b.dataset.look;render()})
@@ -267,6 +272,15 @@ if(!n.a.img&&p.list.some(item=>item.a.img)){
 let pick=document.createElement('select');pick.className='full';pick.setAttribute('aria-label','Usar imagem do projeto');pick.add(new Option('Usar imagem do projeto…',''));p.list.forEach((item,j)=>{if(item.a.img)pick.add(new Option(num(j+1)+' • '+item.name,j))});pick.onchange=()=>{if(pick.value!==''){checkpoint();n.cover=p.list[+pick.value].a;render()}};$('swap').after(pick)}
 if($('back'))$('back').onclick=()=>{checkpoint();n.cover=null;render()}
 $('delete').onclick=()=>{checkpoint();p.list.splice(sel,1);sel=Math.max(0,sel-1);render()}}
+box.insertAdjacentHTML('afterbegin','<button class="outline full" id="soundBtn">Música e efeitos sonoros</button>')
+$('soundBtn').onclick=()=>{
+ if(busy||importing)return
+ stop=soundPanel({$,show,node:n,music:p.music,audio,save:(music,fx)=>{
+  checkpoint();p.music=music
+  if(n)Object.assign(n,fx)
+  modal.close();render()
+ }})
+}
 const anchor=$('editSubs')||$('branchBlock')||$('flows')
 anchor.insertAdjacentHTML('afterend','<button class="full outline" id="typeBtn">Estilo das legendas</button>')
 $('typeBtn').onclick=()=>lettering({$,show,node:current(),cfg:cfg(),size,save:style=>{
@@ -311,7 +325,7 @@ busy=true
 let items=[]
 try{for(let [index,file] of files.entries()){if(!demo){$('queue').hidden=false;$('queue').textContent='Importando '+(complete+1)+' de '+(expected)+' · '+file.name}try{let a=await media(file);if(demo&&!a.img)a.thumb=items.length+'.jpg';items.push({name:file.name.replace(/\.[^.]+$/,''),duration:a.dur,a,cut:true,mute:false})}catch(e){if(!demo)errors.push(file.name)}finally{if(!demo)complete++}}
 if(!items.length)return
-if(!demo){if(p.demo){undo=[];redo=[];let c=cfg();p=fresh();p.cfg=c}else checkpoint()}
+if(!demo){if(p.demo){undo=[];redo=[];let c=cfg();p={...fresh(),music:p.music};p.cfg=c}else checkpoint()}
 sel=p.list.length;p.list.push(...items);detail=false
 if(!sel||(compact()&&p.list.slice(0,sel).every((n,k)=>n.x===0&&n.y===k*162)))layout();else items.forEach((n,j)=>{let last=p.list[sel+j-1];n.x=last.x+356;n.y=last.y+(j%2?84:-84)})
 dirty();render();fit();if(!demo&&$('toast').textContent.startsWith('Lendo'))$('toast').hidden=true
@@ -385,7 +399,7 @@ function writeAna(node=null){
     if(node.name!==original)data.name=node.name
     Object.assign(node,data,{kept:[]})
    }else{
-    if(p.demo){const c=cfg();p=fresh();p.cfg=c;newBranch();undo=[];redo=[]}
+    if(p.demo){const c=cfg();p={...fresh(),music:p.music};p.cfg=c;newBranch();undo=[];redo=[]}
     checkpoint();sel=p.list.length
     const last=p.list.at(-1)
     p.list.push({...data,x:last&&!compact()?last.x+356:0,y:last?last.y+(compact()?162:0):0,cut:false,mute:false})
@@ -422,6 +436,10 @@ async function openProject(store,key){
  let old=typeof id!=='string',a=await media(old?id:await read('assets',id))
  a.key=old?uid():id;cache.set(id,a);return a
  }
+ if(v.music){
+  const key=v.music.asset
+  v.music.asset={...await musicAsset(await read('assets',key),audio),key}
+ }
  for(let n of v.list){n.a=await load(n.a);n.cover=await load(n.cover)}
  if(store==='drafts'){
  delete v.draftKey
@@ -445,7 +463,7 @@ async function saveProject(asCopy){
  p={...v,demo:false};render();modal.close();$('saved').textContent='Salvo localmente';toast('Salvo • '+p.name)
  }catch(e){changed();alert('Não foi possível salvar. '+e.message)}finally{busy=false;releaseOld()}
 }
-function activeKeys(){return [...loaded].map(a=>a.key).filter(Boolean)}
+function activeKeys(){return [...loaded,...[p,...undo,...redo].map(v=>v.music?.asset)].map(a=>a?.key).filter(Boolean)}
 function mb(n){return (n/1048576).toFixed(2)+' MB'}
 async function storagePanel(){
  const panel=$('disk')
@@ -659,7 +677,7 @@ async function loadPortable(e){
  let file=e.target.files[0];if(!file||busy)return
  busy=true
  try{await flush();if(pending)throw Error()
- let v=await unpack(file,media,defaults)
+ let v=await unpack(file,media,defaults,f=>musicAsset(f,audio))
  newBranch();undo=[];redo=[];sel=0;detail=false;p=v;ana=p.list.some(n=>n.a.voice);dirty();modal.close();render();fit()
  }catch{alert('Não foi possível abrir esta cópia. O projeto foi mantido.')}
  finally{busy=false;releaseOld()}
@@ -675,9 +693,8 @@ $('project').onclick=async()=>{
 }
 function segment(n,t){for(let [a,b] of n.spans){if(t<b-a)return a+t;t-=b-a}return n.spans.at(-1)[1]-.001}
 function size(canvas,res=720){let r=cfg().ratio;canvas.width=r==='16:9'?res*16/9:res;canvas.height=r==='9:16'?res*16/9:res}
-function draw(canvas,source,t,n){let g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,c=cfg(),iw=source.videoWidth||source.naturalWidth||source.width,ih=source.videoHeight||source.naturalHeight||source.height,scale=(c.fit==='Ajustar'?Math.min:Math.max)(w/iw,h/ih)*(c.fx==='Zoom suave'?1+.12*t/n.len:1)
-g.fillStyle='black';g.fillRect(0,0,w,h);g.save();g.filter=filter();if(c.fx==='Fade')g.globalAlpha=clamp(Math.min(t,n.len-t)*3,0,1);g.drawImage(source,(w-iw*scale)/2,(h-ih*scale)/2,iw*scale,ih*scale);g.restore()
-if(c.fx==='Vinheta'){let d=g.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2);d.addColorStop(.35,'transparent');d.addColorStop(1,'#000b');g.fillStyle=d;g.fillRect(0,0,w,h)}
+function draw(canvas,source,t,n){let g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,c=cfg()
+picture(g,source,t,n.len,w,h,c)
 if(n.captions?.length)paintCue(g,n.captions,segment(n,t),w,h,c)
 }
 function blocked(list){
@@ -734,7 +751,14 @@ async function preview(list=p.list){
   let local=t,n=list.at(-1)
   for(let item of list){n=item;if(local<item.len)break;local-=item.len}
   const base=t-local,frames=Math.max(1,Math.ceil((n.len-local)*24-1e-8))
-  const video=seq=pictures(n,local,frames),sound=stream=chunks(n,cfg(),audio,local)
+  // A single-block preview must start at its position in the full music bed.
+  // Raw pause review uses a temporary block and should stay isolated.
+  const index=p.list.indexOf(n)
+  const bed=index<0?null:{
+   music:p.music,total:total(),
+   base:list===p.list?base:p.list.slice(0,index).reduce((s,v)=>s+v.len,0)
+  }
+  const video=seq=pictures(n,local,frames),sound=stream=chunks(n,cfg(),audio,local,bed)
   const [initial,initialSound]=await Promise.all([video.next(),run?sound.next():Promise.resolve({})])
   if(id!==generation)return
   draw(canvas,initial.value,local,n)
@@ -822,7 +846,7 @@ const posterFrame=Math.min(18,Math.floor(duration*8))
 for(let n of p.list){
 if(cancel)throw Error()
 status.textContent='Processando '+n.name
-let audioSeq=chunks(n,cfg(),audio),stopFrame=Math.round((base+n.len)*24)
+let audioSeq=chunks(n,cfg(),audio,0,{music:p.music,base,total:duration}),stopFrame=Math.round((base+n.len)*24)
 const seq=pictures(n,frame/24-base,stopFrame-frame)
 try{
 let audioTime=0

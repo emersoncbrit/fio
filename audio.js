@@ -1,3 +1,4 @@
+import {mixBed,decodeMusic} from './soundtrack.mjs'
 import {Meter,gainFor} from './meter.mjs'
 import {stereo} from './mix.mjs'
 import * as M from 'mediabunny'
@@ -41,7 +42,8 @@ export async function scan(file,dur,audio,progress){
  }
  return {maxima:Float32Array.from(maxima),peaks:Float32Array.from(peaks,v=>Math.sqrt(v||0)),buf:duration?{duration,large,...meter.finish(),energy:Float32Array.from(meter.energy,v=>v||0)}:null,failed}
 }
-export async function* chunks(n,c,audio,offset=0){
+export async function* chunks(n,c,audio,offset=0,bed=null){
+ const pair=bed?.music?.volume?await decodeMusic(bed.music.asset.file,audio()):null
  const a=n.a,b=a.buf,active=b&&!n.mute
  let stream,full
  const gain=gainFor(n,c)
@@ -94,6 +96,7 @@ export async function* chunks(n,c,audio,offset=0){
  for(let i=0;i<length;i++)dst[i]=Math.max(-cap,Math.min(cap,dst[i]))
  }
  }
+ if(bed)mixBed(out,n,pos,bed.base,bed.total,bed.music,pair,c.level)
  yield out
  }
  }finally{stream?.input.dispose()}

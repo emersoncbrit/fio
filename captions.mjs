@@ -44,7 +44,7 @@ export function captionAt(cues,t){
  return cues[l]?.start<=t?cues[l].text:''
 }
 export const fonts=['Manrope','Montserrat','Anton','Lora']
-export const styles=['Clássica','Pulso','Karaokê','Editorial','Impacto']
+export const styles=['Clássica','Pulso','Karaokê','Editorial','Impacto','Digitação','Marcador','Palavra a palavra']
 export const capDefaults={capStyle:styles[0],capFont:fonts[0],capSize:39,capY:85,capInk:'#ffffff',capAccent:'#99f4ce',capBox:true,capUpper:false}
 export function safeStyle(raw){
  const c={...capDefaults}
@@ -76,6 +76,7 @@ export function paint(g,text,w,h,raw={},phase=0){
   if(cursor<=phase*total){active=i;fraction=(phase*total-cursor)/word.length}
   cursor+=word.length
  })
+ if(mode==='Palavra a palavra')words.splice(0,words.length,words[active])
  g.save()
  let size=c.capSize*Math.min(w,h)/720,lines,space
  do{
@@ -94,16 +95,35 @@ export function paint(g,text,w,h,raw={},phase=0){
  g.textBaseline='middle';g.textAlign='center'
  const step=size*1.32,base=Math.min(h*.94-step/2,Math.max(h*c.capY/100,h*.05+step*(lines.length-.5)))
  if(mode==='Editorial')g.globalAlpha=Math.min(1,phase*12,(1-phase)*12)
+ let remaining=Math.ceil(total*Math.min(1,phase*1.15))
  lines.forEach(({width,items},j)=>{
   const y=base-(lines.length-1-j)*step+(mode==='Impacto'?size*.55*Math.max(0,1-phase*9):0)
   let x=(w-width)/2
   if(c.capBox){g.fillStyle='rgba(0,0,0,.76)';g.fillRect(x-size*.28,y-step/2,width+size*.56,step)}
   for(const {word,width,i} of items){
+   if(mode==='Digitação'){
+    const count=remaining
+    remaining-=word.length
+    if(count<=0)continue
+    if(count<word.length){
+     g.font=font(c.capFont,size)
+     g.fillStyle=c.capInk
+     const part=word.slice(0,count),pw=Math.min(width,g.measureText(part).width)
+     g.fillText(part,x+pw/2,y,pw)
+     continue
+    }
+   }
+   if(mode==='Marcador'&&i===active){
+    g.fillStyle=c.capAccent;g.fillRect(x-space*.4,y-size*.61,width+space*.8,size*1.22)
+   }
    const hot=mode==='Pulso'&&i===active
    const scale=hot?1+.12*Math.sin(Math.PI*fraction):1
    g.font=font(c.capFont,size*scale)
    g.fillStyle=hot||mode==='Karaokê'&&i<=active?c.capAccent:c.capInk
-   if(!c.capBox){g.strokeStyle='#08090ad9';g.lineWidth=size*.11;g.lineJoin='round';g.strokeText(word,x+width/2,y,width)}
+   if(mode==='Marcador'&&i===active){
+    const rgb=[1,3,5].map(i=>parseInt(c.capAccent.slice(i,i+2),16))
+    g.fillStyle=rgb[0]*.3+rgb[1]*.59+rgb[2]*.11>145?'#090b0c':'#ffffff'
+   }else if(!c.capBox){g.strokeStyle='#08090ad9';g.lineWidth=size*.11;g.lineJoin='round';g.strokeText(word,x+width/2,y,width)}
    g.fillText(word,x+width/2,y,width)
    x+=width+space
   }

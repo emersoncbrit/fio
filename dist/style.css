@@ -106,3 +106,14 @@ dialog.lettering{width:min(540px,94vw)}
  .dashTools select{flex:1}
  .dashboard{padding:15px}
 }
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
+dialog.fxPanel{width:min(600px,94vw)}
+.fxGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;margin:18px 0}
+.fxGrid label{min-width:0}
+.fxGrid select,.fxGrid input[type=range]{display:block;width:100%;margin-top:5px}
+#fxScreen{display:block;max-height:30vh;max-width:100%;margin:auto}
+@media(max-width:460px){.fxGrid{gap:10px;font-size:12px}.fxGrid input[type=color]{width:32px}}
+.soundPanel input[type=range]{display:block;width:100%;margin:8px 0 15px}
+.soundPanel h3,.soundPanel p{overflow-wrap:anywhere}
+.soundPanel .row{margin:12px 0}
+.soundPanel select{margin-bottom:14px}

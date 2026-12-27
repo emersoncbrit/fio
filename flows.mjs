@@ -7,7 +7,7 @@ export function template(project,title,defaults){
   return refs.get(a)
  }
  const config=c=>Object.fromEntries(Object.keys(defaults).map(k=>[k,c[k]??defaults[k]]))
- const block=n=>({x:n.x,y:n.y,cut:n.cut,mute:n.mute,protect:n.protect,sensitivity:n.sensitivity,
+ const block=n=>({x:n.x,y:n.y,sfx:n.sfx,sfxAt:n.sfxAt,sfxGain:n.sfxGain,cut:n.cut,mute:n.mute,protect:n.protect,sensitivity:n.sensitivity,
   duration:n.a.img?n.duration:undefined,a:ref(n.a),cover:ref(n.cover)})
  const g=graph(project)
  return {title,slots,cfg:config(project.cfg),list:g.nodes.map(block),count:g.count,label:g.label,
