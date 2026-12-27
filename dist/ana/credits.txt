@@ -1,0 +1,11 @@
+Ana • Componentes de síntese local
+Helena pt_BR, brunodbarros (MIT), https://huggingface.co/brunodbarros/piper-tts-pt_BR-helena-medium
+Pesos intactos em seis partes sequenciais. Ficha original em model.txt.
+Piper WASM 1.0.0, Konstantin Paulus, pacote @diffusionstudio/piper-wasm (MIT)
+https://github.com/diffusion-studio/piper-wasm
+A única modificação no carregador é a exportação ES module de createPiperPhonemize.
+Fontes e instruções de compilação em build.txt.
+Piper Phonemize, Michael Hansen (MIT), https://github.com/wide-video/piper-phonemize
+eSpeak NG, GPLv3+, https://github.com/rhasspy/espeak-ng
+ONNX Runtime Web, Microsoft (MIT), https://github.com/microsoft/onnxruntime
+Licenças em phonemize-license.txt, espeak-license.txt e ../speech/onnx-license.txt.

@@ -1,0 +1,41 @@
+---
+language:
+- pt
+pipeline_tag: text-to-speech
+tags:
+- piper
+- tts
+- text-to-speech
+- onnx
+- pt-br
+- voice
+- helena
+license: mit
+---
+
+# Piper TTS - Helena (pt-BR / Medium)
+
+Modelo de síntese de voz feminina (Text-to-Speech) em **Português do Brasil (pt-BR)** treinado para o motor [Piper](https://github.com/rhasspy/piper).
+
+## 🎧 Amostra de Áudio
+
+<audio controls src="https://huggingface.co/brunodbarros/piper-tts-pt_BR-helena-medium/resolve/main/sample.wav"></audio>
+
+## 📋 Detalhes do Treinamento
+
+* **Nome da Voz:** Helena
+* **Idioma:** Português Brasileiro (`pt_BR`)
+* **Gênero:** Feminino
+* **Qualidade:** Medium (22050 Hz)
+* **Arquitetura:** VITS (exportado para ONNX)
+* **Treinamento:** 1093 epochs (21.880 steps)
+
+## 🚀 Como Usar
+
+### 1. Via Linha de Comando (CLI)
+
+Baixe os ficheiros `pt_BR-helena-medium.onnx` e `pt_BR-helena-medium.onnx.json` e execute:
+
+```bash
+echo "Olá! Eu sou a Helena, uma voz sintetizada localmente para o Piper." | \
+  piper --model pt_BR-helena-medium.onnx --output_file helena_teste.wav
